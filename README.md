@@ -12,12 +12,11 @@ Claude 拥有三个工具：`draw_stroke`、`view_canvas`、`clear_canvas`。你
 
 画布固定 800×600 像素，**黑白单色**（黑色墨水 + 白色"橡皮"），不支持填充或彩色。
 
-## 演示视频
+## 演示
 
-<video src="test/msedge_wMypTQbaHW.mp4" controls width="720"></video>
-
-> GitHub 网页端会内联播放 mp4；如果不显示，直接打开 [`test/msedge_wMypTQbaHW.mp4`](test/msedge_wMypTQbaHW.mp4)。
-> 想要在 README 顶部得到更稳定的内联预览：把视频拖到 GitHub 的 Issue/PR 编辑框上传，得到 `https://github.com/user-attachments/...` URL 替换上面 `src`。
+<p align="center">
+  <img src="test/demo.gif" alt="claude-draw 演示（5× 加速）" width="720">
+</p>
 
 ## 示例画廊
 
@@ -74,41 +73,3 @@ cd client && npm install && npm run dev
 - **粗细调节**：工具栏滑块 1-12px，仅影响用户自己画的笔触；Claude 仍自主选择每笔粗细
 - **撤销**：`Ctrl/Cmd+Z`，跨作者 LIFO（仿 Photoshop）
 - **回放**：播放 / 暂停 / 0.5×–4× 倍速 / 滚动条擦拭；**笔画内动画**逐点绘制（每笔约 24 帧），笔画间按真实时间间隔 clamp 到 `[30ms, 250ms]` 停顿
-
-## 关键设计决策
-
-- **后端对画布无状态**；只有进行中的 turn 持有 `Map<tool_use_id, Deferred>`
-- **撤销跨作者 LIFO**（Photoshop 风格）；按作者分别撤销不在范围内
-- **回放按插入顺序**；时间戳只用于步进节奏，不用于排序
-- **`draw_stroke` 返回** `{strokeId, bounds, clipped}`；`clipped:true` 让 Claude 知道画出画布，无需再调用 `view_canvas` 也能自我纠正
-- **`view_canvas`** 在前端下采样到 768×576 后再 base64 编码，控制 token 消耗
-- **单色硬约束**：`draw_stroke` 的 `color` schema 用 `enum: ["#000000", "#ffffff"]`，SDK 层面拒绝其他颜色；前端兜底再做一次亮度 snap
-
-## SSE 协议（简化版）
-
-客户端 → 服务端：
-- `POST /api/chat`：`{ conversationId, userText, refImageDataUrl? }` → SSE 响应
-- `POST /api/tool-result`：`{ turnId, toolUseId, result }`（按 `toolUseId` 幂等）
-
-服务端 → 客户端 SSE 事件：
-- `turn_started` — `{ turnId }`
-- `assistant_text_delta` — `{ delta }`
-- `tool_use` — `{ toolUseId, name, input }`
-- `assistant_done` — `{ stopReason }`
-- `turn_done` — `{ turnId }`
-- `error` — `{ message }`
-
-## 调试技巧
-
-- **端到端无 UI 回归**：`cd server && npx tsx src/testClient.ts "你的提示"`（自动伪造 view_canvas 用的 PNG，跑完整 turn loop）
-- **`req.on('close')` 陷阱**：早期版本用 `req.on('close')` 监听断线，但 Express `express.json()` 解析完 body 后会触发 `req` 流的 close，导致误判 → 已改用 `res.on('close')`
-- **代理 SSE 支持检测**：如果用中转代理，必须支持流式响应；用 `curl -N -H "accept: text/event-stream"` 直连代理的 `/v1/messages` 验证
-
-## 不在 v1 范围内
-
-- 多人协作
-- 鉴权 / 持久化（服务重启后会话丢失）
-- 填充工具、几何形状、图层
-- 按作者分别撤销
-- 长会话下 `view_canvas` 结果的历史修剪（token 累积）
-- 移动端 / 触屏精细优化（基础 pointer events 可用）
