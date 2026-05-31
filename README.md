@@ -28,24 +28,24 @@ Claude 拥有三个工具：`draw_stroke`、`view_canvas`、`clear_canvas`。你
     </td>
     <td width="50%" valign="top">
       <img src="test/msedge_F2LnmW1P2t.png" alt="克苏鲁螃蟹小怪兽"><br>
-      <sub><b>克苏鲁风小怪兽</b><br>红色 3D 模型参考 → 极简线条版本，连小爪子和卡通眼睛都画出来了。</sub>
+      <sub><b>openclaw小龙虾玩具</b><br>红色 3D 模型参考 → 极简线条版本，连小爪子和卡通眼睛都画出来了。</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="test/msedge_6SG5pm5AHI.png" alt="角色立绘"><br>
-      <sub><b>游戏角色立绘草图</b><br>从立绘参考图提炼出主要轮廓和姿态。</sub>
+      <sub><b>明日方舟游戏角色立绘</b><br>从立绘参考图提炼出主要轮廓和姿态。</sub>
     </td>
     <td width="50%" valign="top">
       <img src="test/msedge_9CUioyHRp5.png" alt="组合人物 + 文字"><br>
-      <sub><b>组合人物 + 在画布上写字</b><br>多个角色一起画 + 文字标题 "P.RISM hhWhh"，演示 Claude 可在画布上写字。</sub>
+      <sub><b>舞萌双人海报 + 在画布上写字</b><br>多个角色一起画 + 文字标题 "P.RISM hhWhh"，演示 Claude 可在画布上写字。</sub>
     </td>
   </tr>
 </table>
 
-## 架构（一段话）
+## 工作方式
 
-**前端**持有画布唯一真实状态（HTML5 Canvas + Zustand stroke 列表）。**后端**对画布无状态 —— 只保留对话历史。一次回合打开一个 SSE 流；Claude 发出 `tool_use` 时，服务器通过 SSE 推送给浏览器并在一个 `Deferred`（用 `tool_use_id` 索引）上等待。浏览器执行工具（画笔画 / 导出 PNG / 清空），把结果 POST 回 `/api/tool-result`，服务器 resolve `Deferred`，让回合循环继续。参考图和系统提示用 `cache_control: { type: 'ephemeral' }` 走 prompt cache。
+画布"真正"活在浏览器里 —— 所有笔画都是前端状态。后端只负责和 Claude 对话：Claude 想画一笔，后端把指令转给浏览器，浏览器画完再回报结果，循环往复。所以撤销、回放、用户自己涂鸦都是纯前端的事，后端可以保持简单。
 
 ## 启动
 
